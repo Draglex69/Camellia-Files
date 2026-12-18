@@ -1,0 +1,109 @@
+name: Build
+
+# Camellia Files: builds the Windows program on every push to main (and by hand), takes screenshots of it running, and,
+# for a tag like v1.0.3, packs it with Velopack (Setup.exe, portable zip, update packages) and publishes the GitHub release
+# that installed copies update from (crates/rf-app/src/installer.rs: REPO).
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v4
+      - name: Rust
+        uses: dtolnay/rust-toolchain@stable
+      - name: Build cache
+        uses: Swatinem/rust-cache@v2
+        with:
+          shared-key: camellia-x64
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+      - name: Build
+        run: cargo build --release -p rf-app -p rf-dialog -p rf-shellguard -p rf-elevate -p rf-launcher
+      - name: Tests of the name
+        run: cargo test --release -p rf-app --lib i18n::tests::the_name_reads_camellia_files
+      - name: Collect files
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory publish, launcher | Out-Null
+          $a = 'target/release'
+          Copy-Item "$a/rustyfiles.exe", "$a/directlook.exe", "$a/rustyfiles-shellguard.exe", "$a/rustyfiles-elevated.exe", "$a/rustyfiles_dialog.dll", LICENSE publish
+          Copy-Item "$a/rustyfiles-launcher.exe" launcher/
+      - name: Screenshots
+        # the program on the runner's desktop, with settings of its own, opened on a folder and on its About page
+        shell: pwsh
+        continue-on-error: true
+        run: |
+          New-Item -ItemType Directory shots, cfg | Out-Null
+          $env:RUSTYFILES_CONFIG_DIR = (Resolve-Path cfg).Path
+          $env:RUSTYFILES_MULTI_INSTANCE = '1'
+          Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+          function Shot($name) {
+            $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+            $bmp = New-Object System.Drawing.Bitmap $b.Width, $b.Height
+            $g = [System.Drawing.Graphics]::FromImage($bmp)
+            $g.CopyFromScreen($b.Location, [System.Drawing.Point]::Empty, $b.Size)
+            $bmp.Save("shots/$name.png", [System.Drawing.Imaging.ImageFormat]::Png)
+          }
+          $p = Start-Process -PassThru publish/rustyfiles.exe -ArgumentList "$env:USERPROFILE"
+          Start-Sleep 25; Shot '1-folder'
+          Stop-Process -Id $p.Id -Force -ErrorAction SilentlyContinue
+          $p = Start-Process -PassThru publish/rustyfiles.exe -ArgumentList '--settings=about'
+          Start-Sleep 20; Shot '2-about'
+          Stop-Process -Id $p.Id -Force -ErrorAction SilentlyContinue
+          Get-ChildItem shots
+      - name: Upload screenshots
+        uses: actions/upload-artifact@v4
+        with:
+          name: shots
+          path: shots
+          if-no-files-found: warn
+      - name: Screenshots to the shots branch
+        if: github.ref == 'refs/heads/main'
+        continue-on-error: true
+        shell: pwsh
+        run: |
+          git config user.name "Camellia Files build"; git config user.email "actions@github.com"
+          New-Item -ItemType Directory ../s | Out-Null; Copy-Item shots/* ../s/
+          git checkout --orphan shots; git rm -rf -q .; Copy-Item ../s/* .
+          git add *.png; git commit -q -m "screenshots of ${{ github.sha }}"; git push -f -q origin shots
+      - name: Version
+        if: startsWith(github.ref, 'refs/tags/v')
+        id: v
+        shell: pwsh
+        run: |
+          $v = '${{ github.ref_name }}'.TrimStart('v')
+          "version=$v" | Out-File -Append $env:GITHUB_OUTPUT
+      - name: Install vpk
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: dotnet tool install -g vpk --version 1.2.161
+      - name: Previous release (for delta updates)
+        if: startsWith(github.ref, 'refs/tags/v')
+        continue-on-error: true
+        run: vpk download github --repoUrl https://github.com/${{ github.repository }} --token ${{ github.token }}
+      - name: Pack
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: vpk pack -u rustyfiles -v ${{ steps.v.outputs.version }} -p publish -e rustyfiles.exe --packTitle "Camellia Files" --packAuthors "Alexander Tea" -i crates/rf-app/assets/rustyfiles.ico -s crates/rf-app/assets/splash.gif --splashProgressColor "#e2b23f" --signParallel 1 --signTemplate "powershell -NoProfile -ExecutionPolicy Bypass -File ${{ github.workspace }}/scripts/vpk-sign.ps1 ${{ github.workspace }}/launcher/rustyfiles-launcher.exe {{file}}"
+      - name: Publish
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: vpk upload github --repoUrl https://github.com/${{ github.repository }} --token ${{ github.token }} --publish --releaseName "Camellia Files ${{ steps.v.outputs.version }}" --tag ${{ github.ref_name }}
+      - name: Installer with a plain name
+        # (Palace downloads it as releases/latest/download/Camellia-Files-Setup.exe)
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          Copy-Item Releases/rustyfiles-win-Setup.exe Camellia-Files-Setup.exe
+          gh release upload ${{ github.ref_name }} Camellia-Files-Setup.exe --repo ${{ github.repository }} --clobber

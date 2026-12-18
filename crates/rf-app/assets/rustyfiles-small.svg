@@ -1,0 +1,27 @@
+<!-- Camellia Files logo: a forest-green folder with a camellia flower and a gold heart. -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1000">
+  <defs>
+    <linearGradient id="back" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2f7a4f"/><stop offset="1" stop-color="#123a26"/></linearGradient>
+    <linearGradient id="front" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1f6a42"/><stop offset="1" stop-color="#0b2d1c"/></linearGradient>
+    <radialGradient id="petal" cx=".5" cy=".75" r=".8"><stop offset="0" stop-color="#ffd9e2"/><stop offset=".6" stop-color="#f28aa5"/><stop offset="1" stop-color="#d9476f"/></radialGradient>
+    <radialGradient id="petal2" cx=".5" cy=".8" r=".8"><stop offset="0" stop-color="#fff0f3"/><stop offset="1" stop-color="#f5a3b8"/></radialGradient>
+    <radialGradient id="gold" cx=".4" cy=".35" r=".8"><stop offset="0" stop-color="#fff0a8"/><stop offset=".55" stop-color="#e9b73f"/><stop offset="1" stop-color="#b07d16"/></radialGradient>
+  </defs>
+  <path d="M70 200 Q70 150 120 150 L380 150 Q410 150 430 175 L470 225 L880 225 Q930 225 930 275 L930 820 Q930 870 880 870 L120 870 Q70 870 70 820 Z" fill="url(#back)"/>
+    <path d="M70 330 Q70 290 110 290 L890 290 Q930 290 930 330 L930 820 Q930 870 880 870 L120 870 Q70 870 70 820 Z" fill="url(#front)"/>
+  
+  <g>
+    <ellipse cx="500" cy="418.4" rx="141.6" ry="177.0" fill="url(#petal)" transform="rotate(0.0 500 560)"/>
+    <ellipse cx="500" cy="418.4" rx="141.6" ry="177.0" fill="url(#petal)" transform="rotate(72.0 500 560)"/>
+    <ellipse cx="500" cy="418.4" rx="141.6" ry="177.0" fill="url(#petal)" transform="rotate(144.0 500 560)"/>
+    <ellipse cx="500" cy="418.4" rx="141.6" ry="177.0" fill="url(#petal)" transform="rotate(216.0 500 560)"/>
+    <ellipse cx="500" cy="418.4" rx="141.6" ry="177.0" fill="url(#petal)" transform="rotate(288.0 500 560)"/>
+    <ellipse cx="500" cy="472.68" rx="96.75999999999999" ry="122.72" fill="url(#petal2)" transform="rotate(36.0 500 560)"/>
+    <ellipse cx="500" cy="472.68" rx="96.75999999999999" ry="122.72" fill="url(#petal2)" transform="rotate(108.0 500 560)"/>
+    <ellipse cx="500" cy="472.68" rx="96.75999999999999" ry="122.72" fill="url(#petal2)" transform="rotate(180.0 500 560)"/>
+    <ellipse cx="500" cy="472.68" rx="96.75999999999999" ry="122.72" fill="url(#petal2)" transform="rotate(252.0 500 560)"/>
+    <ellipse cx="500" cy="472.68" rx="96.75999999999999" ry="122.72" fill="url(#petal2)" transform="rotate(324.0 500 560)"/>
+    <circle cx="500" cy="560" r="73" fill="url(#gold)"/>
+    
+  </g>
+</svg>
