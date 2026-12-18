@@ -83,10 +83,12 @@ jobs:
         continue-on-error: true
         shell: pwsh
         run: |
-          git config user.name "Camellia Files build"; git config user.email "actions@github.com"
-          New-Item -ItemType Directory ../s | Out-Null; Copy-Item shots/* ../s/
-          git checkout --orphan shots; git rm -rf -q .; Copy-Item ../s/* .
-          git add *.png; git commit -q -m "screenshots of ${{ github.sha }}"; git push -f -q origin shots
+          # (in a folder of its own: the checkout stays as it is for packing)
+          $url = (git remote get-url origin); $auth = git config --get "http.https://github.com/.extraheader"
+          New-Item -ItemType Directory ../s | Out-Null; Copy-Item shots/* ../s/; Set-Location ../s
+          git init -q; git checkout -q -b shots; git config user.name "Camellia Files build"; git config user.email "actions@github.com"
+          git add *.png; git commit -q -m "screenshots of ${{ github.sha }}"
+          git -c "http.https://github.com/.extraheader=$auth" push -f -q $url shots
       - name: Version
         if: env.REL != ''
         id: v
